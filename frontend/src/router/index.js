@@ -125,18 +125,8 @@ router.beforeEach((to, from) => {
   if (to.meta.requiresAuth && !authStore.isAuthenticated) {
     return { name: 'Login' };
   } else if (to.meta.requiresGuest && authStore.isAuthenticated) {
-    // Si ya está logueado y va a login, redirigir a portal o dashboard según rol
-    if (authStore.user?.roles?.some(r => r.name === 'Soporte' || r.name === 'Admin')) {
-      return { name: 'Dashboard' };
-    } else {
-      return { name: 'CustomerPortal' };
-    }
-  } else if (to.meta.requiresAgent && authStore.isAuthenticated) {
-    if (authStore.user?.roles?.some(r => r.name === 'Soporte' || r.name === 'Admin')) {
-      return true;
-    } else {
-      return { name: 'CustomerPortal' };
-    }
+    // Si ya está logueado y va a login, redirigir al dashboard
+    return { name: 'Dashboard' };
   } else {
     return true;
   }
