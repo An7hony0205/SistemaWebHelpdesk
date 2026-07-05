@@ -40,6 +40,12 @@ const routes = [
         name: 'TicketDetail',
         component: () => import('../views/TicketDetailView.vue'),
       },
+      {
+        path: 'ticket-management',
+        name: 'TicketManagement',
+        component: () => import('../views/TicketManagementView.vue'),
+        meta: { title: 'Gestión de Tickets' },
+      },
       // Knowledge Base
       {
         path: 'kb',
