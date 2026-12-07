@@ -9,7 +9,7 @@
             $datos = $categoria->get_categoria();
             /* Si los ddatos son validos */
             if(is_array($datos)==true and count($datos)>0){
-                /*  $html = "<option></option>"; */
+                $html = "<option></option>";
                 foreach($datos as $row)
                 {
                     $html.="<option value='".$row['cat_id']."'>".$row['cat_nom']."</option>";

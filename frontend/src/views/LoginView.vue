@@ -4,78 +4,102 @@ import { useAuthStore } from '../stores/auth';
 import { useRouter } from 'vue-router';
 import HdInput from '../components/ui/HdInput.vue';
 import HdButton from '../components/ui/HdButton.vue';
-import HdCard from '../components/ui/HdCard.vue';
 
-const email = ref('admin@test.com');
-const password = ref('password');
+const email = ref('');
+const password = ref('');
 const errorMsg = ref('');
+const loading = ref(false);
 const authStore = useAuthStore();
 const router = useRouter();
 
 const handleLogin = async () => {
   errorMsg.value = '';
+  loading.value = true;
   try {
     await authStore.login(email.value, password.value);
     router.push({ name: 'Dashboard' });
   } catch (error) {
-    errorMsg.value = 'Credenciales inválidas o error de red';
+    errorMsg.value = 'El Usuario y/o Contraseña son incorrectos.';
+  } finally {
+    loading.value = false;
   }
 };
 </script>
 
 <template>
-  <div class="min-h-screen bg-background flex flex-col justify-center py-12 sm:px-6 lg:px-8 relative overflow-hidden">
-    <!-- Efecto de gradiente de fondo (glassmorphism) -->
-    <div class="absolute top-[-10%] left-[-10%] w-96 h-96 bg-primary/20 rounded-full blur-3xl" />
-    <div class="absolute bottom-[-10%] right-[-10%] w-96 h-96 bg-surface rounded-full blur-3xl" />
-
-    <div class="sm:mx-auto sm:w-full sm:max-w-md relative z-10 mb-8">
-      <h2 class="mt-6 text-center text-3xl font-brand font-bold text-content">
-        HelpDesk SaaS
-      </h2>
-      <p class="mt-2 text-center text-sm text-muted">
-        Inicia sesión en tu cuenta
-      </p>
-    </div>
-
-    <div class="sm:mx-auto sm:w-full sm:max-w-md relative z-10">
-      <HdCard>
-        <form
-          class="space-y-6"
-          @submit.prevent="handleLogin"
-        >
-          <HdInput 
-            v-model="email" 
-            label="Email" 
-            type="email" 
-            required 
-            placeholder="ejemplo@empresa.com"
-          />
-
-          <HdInput 
-            v-model="password" 
-            label="Contraseña" 
-            type="password" 
-            required 
-            placeholder="••••••••"
-          />
-
-          <div
-            v-if="errorMsg"
-            class="text-danger text-sm font-medium"
+  <div class="min-h-screen bg-background flex items-center justify-center p-4 font-body">
+    <div class="w-full max-w-sm bg-surface rounded-md border border-subtle shadow-raised p-7">
+      <!-- Avatar circular clásico -->
+      <div class="flex flex-col items-center mb-6">
+        <div class="w-20 h-20 rounded-full bg-primary/10 border-2 border-primary/30 flex items-center justify-center mb-3 text-primary">
+          <svg
+            class="w-10 h-10"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
           >
-            {{ errorMsg }}
-          </div>
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="1.8"
+              d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
+            />
+          </svg>
+        </div>
+        <h2 class="text-xl font-semibold font-brand text-content">
+          Acceso al Sistema
+        </h2>
+        <p class="text-xs text-muted mt-1">
+          Sistema Web de Tickets
+        </p>
+      </div>
 
+      <!-- Alerta de error estilo clásico -->
+      <div
+        v-if="errorMsg"
+        class="mb-4 p-3 rounded bg-danger/10 border border-danger/30 text-danger text-sm flex items-center justify-between"
+      >
+        <span>{{ errorMsg }}</span>
+        <button
+          type="button"
+          class="ml-2 font-bold leading-none hover:opacity-75"
+          @click="errorMsg = ''"
+        >
+          &times;
+        </button>
+      </div>
+
+      <form
+        class="space-y-4"
+        @submit.prevent="handleLogin"
+      >
+        <HdInput
+          v-model="email"
+          label="E-Mail"
+          type="email"
+          required
+          placeholder="usuario@demo.com"
+        />
+
+        <HdInput
+          v-model="password"
+          label="Contraseña"
+          type="password"
+          required
+          placeholder="••••••••"
+        />
+
+        <div class="pt-2">
           <HdButton
             type="submit"
             variant="primary"
-            class="w-full"
+            :disabled="loading"
+            class="w-full rounded-full py-2.5 font-semibold"
           >
-            Entrar
+            {{ loading ? 'Ingresando...' : 'Acceder' }}
           </HdButton>
-        </form>
-      </HdCard>
+        </div>
+      </form>
     </div>
   </div>
 </template>

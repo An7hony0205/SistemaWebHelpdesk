@@ -16,21 +16,37 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
-
         $tenant = Tenant::create([
             'name' => 'Organizacion Principal',
-        ]);
-
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-            'tenant_id' => $tenant->id,
         ]);
 
         $this->call([
             RoleSeeder::class,
             CatalogSeeder::class,
         ]);
+
+        $admin = User::factory()->create([
+            'name' => 'Admin Demo',
+            'email' => 'admin@demo.com',
+            'tenant_id' => $tenant->id,
+            'password' => bcrypt('123456'),
+        ]);
+        $admin->assignRole('Admin');
+
+        $soporte = User::factory()->create([
+            'name' => 'Soporte Demo',
+            'email' => 'soporte@demo.com',
+            'tenant_id' => $tenant->id,
+            'password' => bcrypt('123456'),
+        ]);
+        $soporte->assignRole('Soporte');
+
+        $usuario = User::factory()->create([
+            'name' => 'Usuario Demo',
+            'email' => 'usuario@demo.com',
+            'tenant_id' => $tenant->id,
+            'password' => bcrypt('123456'),
+        ]);
+        $usuario->assignRole('Usuario Final');
     }
 }

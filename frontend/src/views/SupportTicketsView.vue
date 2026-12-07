@@ -4,16 +4,16 @@ import { useRouter } from 'vue-router';
 import api from '../services/api';
 import { usePreferencesStore } from '../stores/preferences';
 
+import TicketDataTable from '../components/tickets/TicketDataTable.vue';
 import HdButton from '../components/ui/HdButton.vue';
-import HdBadge from '../components/ui/HdBadge.vue';
 import HdCard from '../components/ui/HdCard.vue';
 import HdInput from '../components/ui/HdInput.vue';
 import HdSelect from '../components/ui/HdSelect.vue';
 import HdTextarea from '../components/ui/HdTextarea.vue';
-import HdTable from '../components/ui/HdTable.vue';
 
 const tickets = ref([]);
 const categories = ref([]);
+const priorities = ref([]);
 const loading = ref(true);
 const showModal = ref(false);
 const submitting = ref(false);
@@ -21,18 +21,20 @@ const submitting = ref(false);
 const router = useRouter();
 const prefsStore = usePreferencesStore();
 
-const filteredTickets = computed(() => {
-  const settings = prefsStore.tickets;
-  if (settings.show_closed) {
+const getStatusName = (ticket) => ticket?.status?.name || ticket?.status || '';
+
+const visibleTickets = computed(() => {
+  if (prefsStore.tickets.show_closed) {
     return tickets.value;
   }
-  return tickets.value.filter(t => t.status !== 'Cerrado' && t.status !== 'Resuelto');
+  return tickets.value.filter(t => !['Cerrado', 'Resuelto'].includes(getStatusName(t)));
 });
 
 const newTicket = ref({
   title: '',
   description: '',
-  category_id: ''
+  category_id: '',
+  priority_id: '',
 });
 
 const fetchTickets = async () => {
@@ -49,10 +51,18 @@ const fetchTickets = async () => {
 
 const fetchCategories = async () => {
   try {
-    const response = await api.get('/categories');
-    categories.value = response.data;
-    if (categories.value.length > 0) {
+    const [catRes, prioRes] = await Promise.all([
+      api.get('/categories'),
+      api.get('/priorities'),
+    ]);
+    categories.value = catRes.data;
+    priorities.value = prioRes.data;
+    if (categories.value.length > 0 && !newTicket.value.category_id) {
       newTicket.value.category_id = categories.value[0].id;
+    }
+    const media = priorities.value.find(p => p.name === 'Media');
+    if (media && !newTicket.value.priority_id) {
+      newTicket.value.priority_id = media.id;
     }
   } catch (error) {
     console.error('Error fetching categories:', error);
@@ -65,7 +75,13 @@ const createTicket = async () => {
   try {
     await api.post('/tickets', newTicket.value);
     showModal.value = false;
-    newTicket.value = { title: '', description: '', category_id: categories.value.length ? categories.value[0].id : '' };
+    const media = priorities.value.find(p => p.name === 'Media');
+    newTicket.value = {
+      title: '',
+      description: '',
+      category_id: categories.value.length ? categories.value[0].id : '',
+      priority_id: media ? media.id : '',
+    };
     await fetchTickets();
   } catch (error) {
     console.error('Error creating ticket:', error);
@@ -86,59 +102,37 @@ onMounted(async () => {
 const goToTicket = (id) => {
   router.push(`/tickets/${id}`);
 };
-
-const tableColumns = [
-  { key: 'id', label: 'ID' },
-  { key: 'title', label: 'Título' },
-  { key: 'status', label: 'Estado' },
-  { key: 'created_at', label: 'Creado' }
-];
 </script>
 
 <template>
-  <HdCard :no-padding="true">
-    <template #header>
-      <div class="flex justify-between items-center">
-        <h3 class="text-lg font-medium text-content">
-          Todos los Tickets
-        </h3>
-        <HdButton
-          variant="primary"
-          size="sm"
-          @click="showModal = true"
-        >
-          Nuevo Ticket
-        </HdButton>
-      </div>
-    </template>
-    
-    <div
-      v-if="loading"
-      class="p-6 text-center text-muted font-body"
+  <div>
+    <!-- Kanban View si el usuario lo eligió en Preferencias -->
+    <HdCard
+      v-if="prefsStore.tickets.default_view === 'kanban'"
+      :no-padding="true"
     >
-      Cargando tickets...
-    </div>
-    
-    <div
-      v-else-if="filteredTickets.length === 0"
-      class="p-6 text-center text-muted font-body"
-    >
-      No hay tickets disponibles.
-    </div>
+      <template #header>
+        <div class="flex justify-between items-center">
+          <h3 class="text-lg font-medium text-content">
+            Consultar Ticket (Kanban)
+          </h3>
+          <HdButton
+            variant="primary"
+            size="sm"
+            @click="showModal = true"
+          >
+            Nuevo Ticket
+          </HdButton>
+        </div>
+      </template>
 
-    <!-- Kanban View -->
-    <div
-      v-else-if="prefsStore.tickets.default_view === 'kanban'"
-      class="p-6 font-body"
-    >
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <!-- Tableros de ejemplo simplificados -->
+      <div class="p-6 font-body grid grid-cols-1 md:grid-cols-3 gap-6">
         <div class="bg-surface-elevated p-4 rounded-lg border border-subtle">
           <h4 class="text-muted font-medium mb-4">
             Abiertos
           </h4>
           <div
-            v-for="ticket in filteredTickets.filter(t => t.status === 'Abierto')"
+            v-for="ticket in visibleTickets.filter(t => getStatusName(t) === 'Abierto')"
             :key="ticket.id"
             class="bg-surface p-3 rounded-md mb-2 shadow-base cursor-pointer border border-subtle hover:bg-black/5 transition-colors"
             @click="goToTicket(ticket.id)"
@@ -156,7 +150,7 @@ const tableColumns = [
             En Progreso / Otros
           </h4>
           <div
-            v-for="ticket in filteredTickets.filter(t => t.status !== 'Abierto' && t.status !== 'Cerrado' && t.status !== 'Resuelto')"
+            v-for="ticket in visibleTickets.filter(t => !['Abierto', 'Cerrado', 'Resuelto'].includes(getStatusName(t)))"
             :key="ticket.id"
             class="bg-surface p-3 rounded-md mb-2 shadow-base cursor-pointer border border-subtle hover:bg-black/5 transition-colors"
             @click="goToTicket(ticket.id)"
@@ -174,7 +168,7 @@ const tableColumns = [
             Cerrados
           </h4>
           <div
-            v-for="ticket in filteredTickets.filter(t => t.status === 'Cerrado' || t.status === 'Resuelto')"
+            v-for="ticket in visibleTickets.filter(t => ['Cerrado', 'Resuelto'].includes(getStatusName(t)))"
             :key="ticket.id"
             class="bg-surface p-3 rounded-md mb-2 shadow-base cursor-pointer border border-subtle opacity-70 hover:bg-black/5 transition-colors"
             @click="goToTicket(ticket.id)"
@@ -188,29 +182,18 @@ const tableColumns = [
           </div>
         </div>
       </div>
-    </div>
+    </HdCard>
 
-    <!-- Table View -->
-    <HdTable 
-      v-else 
-      :columns="tableColumns" 
-      :items="filteredTickets.slice(0, prefsStore.tickets.items_per_page)"
-    >
-      <template #cell(id)="{ value }">
-        <span
-          class="font-medium cursor-pointer text-primary hover:underline"
-          @click="goToTicket(value)"
-        >#{{ value }}</span>
-      </template>
-      <template #cell(status)="{ value }">
-        <HdBadge :variant="value === 'Abierto' ? 'success' : 'neutral'">
-          {{ value }}
-        </HdBadge>
-      </template>
-      <template #cell(created_at)="{ value }">
-        {{ new Date(value).toLocaleDateString() }}
-      </template>
-    </HdTable>
+    <!-- Vista de Tabla clásica DataTables para Soporte y Admin -->
+    <TicketDataTable
+      v-else
+      title="Consultar Ticket"
+      :tickets="visibleTickets"
+      :categories="categories"
+      :loading="loading"
+      @view-ticket="goToTicket"
+      @new-ticket="showModal = true"
+    />
 
     <!-- Modal de Nuevo Ticket -->
     <div
@@ -236,23 +219,28 @@ const tableColumns = [
                 Crear Nuevo Ticket
               </h3>
               <div class="space-y-4">
-                <HdInput 
-                  v-model="newTicket.title" 
-                  label="Título" 
-                  required 
+                <HdInput
+                  v-model="newTicket.title"
+                  label="Título"
+                  required
                   placeholder="Ej: Problema con la impresora"
                 />
-                <HdSelect 
-                  v-model="newTicket.category_id" 
-                  label="Categoría" 
-                  :options="categories" 
-                  required 
+                <HdSelect
+                  v-model="newTicket.category_id"
+                  label="Categoría"
+                  :options="categories"
+                  required
                 />
-                <HdTextarea 
-                  v-model="newTicket.description" 
-                  label="Descripción" 
-                  required 
-                  rows="4" 
+                <HdSelect
+                  v-model="newTicket.priority_id"
+                  label="Prioridad"
+                  :options="priorities"
+                />
+                <HdTextarea
+                  v-model="newTicket.description"
+                  label="Descripción"
+                  required
+                  rows="4"
                   placeholder="Detalla tu problema aquí..."
                 />
               </div>
@@ -279,5 +267,5 @@ const tableColumns = [
         </div>
       </div>
     </div>
-  </HdCard>
+  </div>
 </template>

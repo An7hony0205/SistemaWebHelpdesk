@@ -21,6 +21,7 @@ use App\Http\Controllers\SlaPolicyController;
 use App\Http\Controllers\StatusController;
 use App\Http\Controllers\TicketCommentController;
 use App\Http\Controllers\TicketController;
+use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login']);
@@ -36,6 +37,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::delete('preferences/{category}', [UserPreferenceController::class, 'reset']);
 
     Route::apiResource('tickets', TicketController::class)->only(['index', 'show', 'store', 'update']);
+    Route::get('tickets-alerts', [TicketController::class, 'alerts']);
+    Route::post('tickets/{ticket}/read', [TicketController::class, 'markRead']);
+    Route::post('tickets/{ticket}/reopen', [TicketController::class, 'reopen']);
+    Route::post('tickets/{ticket}/rate', [TicketController::class, 'rate']);
     Route::get('tickets/{ticket}/activities', [TicketController::class, 'activities']);
     Route::apiResource('tickets.comments', TicketCommentController::class)->only(['index', 'store']);
     Route::post('tickets/{ticket}/tags', [TicketController::class, 'syncTags']);
@@ -80,6 +85,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('statuses', StatusController::class);
     Route::apiResource('priorities', PriorityController::class);
     Route::apiResource('custom-fields', CustomFieldController::class);
+    Route::apiResource('users', UserController::class)->only(['index', 'show', 'update']);
+    Route::get('support-agents', [UserController::class, 'agents']);
 });
 
 // Rutas Públicas (Sin Autenticación JWT)

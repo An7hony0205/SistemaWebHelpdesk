@@ -3,14 +3,26 @@ import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import api from '../services/api';
 
-import HdCard from '../components/ui/HdCard.vue';
-import HdTable from '../components/ui/HdTable.vue';
-import HdBadge from '../components/ui/HdBadge.vue';
+import TicketDataTable from '../components/tickets/TicketDataTable.vue';
 import HdButton from '../components/ui/HdButton.vue';
+import HdInput from '../components/ui/HdInput.vue';
+import HdSelect from '../components/ui/HdSelect.vue';
+import HdTextarea from '../components/ui/HdTextarea.vue';
 
 const tickets = ref([]);
+const categories = ref([]);
+const priorities = ref([]);
 const loading = ref(true);
+const showModal = ref(false);
+const submitting = ref(false);
 const router = useRouter();
+
+const newTicket = ref({
+  title: '',
+  description: '',
+  category_id: '',
+  priority_id: '',
+});
 
 const fetchTickets = async () => {
   loading.value = true;
@@ -24,143 +36,139 @@ const fetchTickets = async () => {
   }
 };
 
-onMounted(() => {
-  fetchTickets();
+const fetchCatalogs = async () => {
+  try {
+    const [catRes, prioRes] = await Promise.all([
+      api.get('/categories'),
+      api.get('/priorities'),
+    ]);
+    categories.value = catRes.data;
+    priorities.value = prioRes.data;
+    if (categories.value.length > 0 && !newTicket.value.category_id) {
+      newTicket.value.category_id = categories.value[0].id;
+    }
+    const media = priorities.value.find(p => p.name === 'Media');
+    if (media && !newTicket.value.priority_id) {
+      newTicket.value.priority_id = media.id;
+    }
+  } catch (error) {
+    console.error('Error fetching catalogs:', error);
+  }
+};
+
+const createTicket = async () => {
+  if (!newTicket.value.title || !newTicket.value.description || !newTicket.value.category_id) return;
+  submitting.value = true;
+  try {
+    await api.post('/tickets', newTicket.value);
+    showModal.value = false;
+    const media = priorities.value.find(p => p.name === 'Media');
+    newTicket.value = {
+      title: '',
+      description: '',
+      category_id: categories.value.length ? categories.value[0].id : '',
+      priority_id: media ? media.id : '',
+    };
+    await fetchTickets();
+  } catch (error) {
+    console.error('Error creating ticket:', error);
+    alert('Error al crear el ticket');
+  } finally {
+    submitting.value = false;
+  }
+};
+
+onMounted(async () => {
+  await Promise.all([fetchCatalogs(), fetchTickets()]);
 });
 
 const goToTicket = (id) => {
   router.push(`/tickets/${id}`);
 };
-
-const tableColumns = [
-  { key: 'id', label: 'Nro. Ticket' },
-  { key: 'category', label: 'Categoría' },
-  { key: 'title', label: 'Título' },
-  { key: 'status', label: 'Estado' },
-  { key: 'created_at', label: 'Fecha Creación' },
-  { key: 'assigned_at', label: 'Fecha Asignación' },
-  { key: 'closed_at', label: 'Fecha Cierre' },
-  { key: 'support', label: 'Soporte' },
-  { key: 'actions', label: '' } // para el botón ver
-];
-
-// Función helper para formatear fechas
-const formatDate = (dateString) => {
-  if (!dateString) return null;
-  const date = new Date(dateString);
-  return date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-};
 </script>
 
 <template>
-  <HdCard :no-padding="true">
-    <template #header>
-      <div class="flex justify-between items-center">
-        <h3 class="text-lg font-medium text-content">
-          Mis Solicitudes
-        </h3>
-      </div>
-    </template>
-    
+  <div>
+    <TicketDataTable
+      title="Mis Solicitudes"
+      :tickets="tickets"
+      :categories="categories"
+      :loading="loading"
+      @view-ticket="goToTicket"
+      @new-ticket="showModal = true"
+    />
+
+    <!-- Modal de Nuevo Ticket -->
     <div
-      v-if="loading"
-      class="p-6 text-center text-muted font-body"
+      v-if="showModal"
+      class="fixed inset-0 z-50 overflow-y-auto"
     >
-      Cargando historial de tickets...
-    </div>
-    
-    <div
-      v-else-if="tickets.length === 0"
-      class="p-6 text-center text-muted font-body"
-    >
-      No has creado ningún ticket todavía.
-    </div>
-
-    <!-- Table View de Solo Lectura -->
-    <HdTable 
-      v-else 
-      :columns="tableColumns" 
-      :items="tickets"
-    >
-      <!-- ID -->
-      <template #cell(id)="{ item }">
-        <span class="font-semibold text-content">{{ item.id }}</span>
-      </template>
-
-      <!-- Categoría -->
-      <template #cell(category)="{ item }">
-        <span class="text-muted">{{ item.category?.name || 'General' }}</span>
-      </template>
-
-      <!-- Título -->
-      <template #cell(title)="{ item }">
-        <span class="font-medium text-content">{{ item.title }}</span>
-      </template>
-
-      <!-- Estado -->
-      <template #cell(status)="{ item }">
-        <HdBadge :variant="item.status === 'Abierto' ? 'success' : (item.status === 'Cerrado' || item.status === 'Resuelto' ? 'danger' : 'neutral')">
-          <span class="flex items-center space-x-1">
-            <span v-if="item.status === 'Abierto'" class="text-xs">🟢</span>
-            <span v-else-if="item.status === 'Cerrado' || item.status === 'Resuelto'" class="text-xs">🔴</span>
-            <span v-else class="text-xs">🟡</span>
-            <span>{{ item.status }}</span>
-          </span>
-        </HdBadge>
-      </template>
-
-      <!-- Fecha Creación -->
-      <template #cell(created_at)="{ item }">
-        <span class="text-sm text-muted">{{ formatDate(item.created_at) }}</span>
-      </template>
-
-      <!-- Fecha Asignación -->
-      <template #cell(assigned_at)="{ item }">
-        <span v-if="item.assigned_to" class="text-sm text-muted">
-          {{ formatDate(item.updated_at) }} <!-- Estimado -->
-        </span>
-        <HdBadge v-else variant="neutral" class="text-xs text-muted">
-          Sin Asignar
-        </HdBadge>
-      </template>
-
-      <!-- Fecha Cierre -->
-      <template #cell(closed_at)="{ item }">
-        <span v-if="item.status === 'Cerrado' || item.status === 'Resuelto'" class="text-sm text-muted">
-          {{ formatDate(item.updated_at) }} <!-- Estimado -->
-        </span>
-        <HdBadge v-else variant="neutral" class="text-xs text-muted">
-          Sin Cerrar
-        </HdBadge>
-      </template>
-
-      <!-- Soporte (Asignado a) -->
-      <template #cell(support)="{ item }">
-        <HdBadge v-if="item.assigned_to" variant="success" class="text-xs">
-          {{ item.assigned_user?.name || 'Soporte' }}
-        </HdBadge>
-        <HdBadge v-else variant="warning" class="text-xs">
-          Sin Asignar
-        </HdBadge>
-      </template>
-
-      <!-- Acciones -->
-      <template #cell(actions)="{ item }">
-        <div class="flex justify-end">
-          <HdButton 
-            variant="primary" 
-            size="sm" 
-            @click="goToTicket(item.id)"
-            class="flex items-center space-x-1"
-          >
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-            </svg>
-            <span>Ver Ticket</span>
-          </HdButton>
+      <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+        <div
+          class="fixed inset-0 transition-opacity"
+          aria-hidden="true"
+          @click="showModal = false"
+        >
+          <div class="absolute inset-0 bg-background/75 backdrop-blur-sm" />
         </div>
-      </template>
-    </HdTable>
-  </HdCard>
+        <span
+          class="hidden sm:inline-block sm:align-middle sm:h-screen"
+          aria-hidden="true"
+        >&#8203;</span>
+        <div class="relative z-10 inline-block align-bottom bg-surface rounded-lg text-left overflow-hidden shadow-modal border border-subtle transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
+          <form @submit.prevent="createTicket">
+            <div class="px-6 pt-5 pb-4">
+              <h3 class="text-lg leading-6 font-medium font-brand text-content mb-4">
+                Crear Nuevo Ticket
+              </h3>
+              <div class="space-y-4">
+                <HdInput
+                  v-model="newTicket.title"
+                  label="Título"
+                  required
+                  placeholder="Ej: Problema con mi acceso"
+                />
+                <HdSelect
+                  v-model="newTicket.category_id"
+                  label="Categoría"
+                  :options="categories"
+                  required
+                />
+                <HdSelect
+                  v-model="newTicket.priority_id"
+                  label="Prioridad"
+                  :options="priorities"
+                />
+                <HdTextarea
+                  v-model="newTicket.description"
+                  label="Descripción"
+                  required
+                  rows="4"
+                  placeholder="Detalla tu problema aquí..."
+                />
+              </div>
+            </div>
+            <div class="bg-surface-elevated px-6 py-4 sm:flex sm:flex-row-reverse border-t border-subtle">
+              <HdButton
+                type="submit"
+                :disabled="submitting"
+                variant="primary"
+                class="w-full sm:w-auto sm:ml-3"
+              >
+                {{ submitting ? 'Creando...' : 'Crear Ticket' }}
+              </HdButton>
+              <HdButton
+                type="button"
+                variant="secondary"
+                class="mt-3 w-full sm:mt-0 sm:w-auto"
+                @click="showModal = false"
+              >
+                Cancelar
+              </HdButton>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
 </template>

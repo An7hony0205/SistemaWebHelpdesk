@@ -40,23 +40,23 @@
     /* Base Font Sizing Strategy */
     font-size: 16px;
 
-    /* Brand Colors (RGB format) */
-    --color-primary-rgb: 249 115 22;   /* orange-500 */
-    --color-secondary-rgb: 15 23 42; /* slate-900 */
-    --color-accent-rgb: 99 102 241;  /* indigo-500 */
-    --color-success-rgb: 34 197 94;  /* green-500 */
-    --color-warning-rgb: 234 179 8;  /* yellow-500 */
-    --color-danger-rgb: 239 68 68;   /* red-500 */
-    --color-info-rgb: 59 130 246;    /* blue-500 */
+    /* Brand Colors (Classic StartUI Palette in RGB) */
+    --color-primary-rgb: 0 168 255;    /* #00a8ff */
+    --color-secondary-rgb: 52 52 52;   /* #343434 */
+    --color-accent-rgb: 172 107 236;   /* #ac6bec */
+    --color-success-rgb: 70 195 95;    /* #46c35f */
+    --color-warning-rgb: 242 152 36;   /* #f29824 */
+    --color-danger-rgb: 250 66 74;     /* #fa424a */
+    --color-info-rgb: 0 168 255;       /* #00a8ff */
 
-    /* Semantic Colors - Light Theme */
-    --bg-background: 248 250 252; /* slate-50 */
-    --bg-surface: 255 255 255;    /* white */
-    --bg-surface-elevated: 241 245 249; /* slate-100 */
-    --text-content: 15 23 42;     /* slate-900 */
-    --text-muted: 71 85 105;      /* slate-600 */
-    --text-inverse: 255 255 255;  /* white */
-    --border-subtle: 226 232 240; /* slate-200 */
+    /* Semantic Colors - Classic Light Theme */
+    --bg-background: 236 239 244; /* #eceff4 */
+    --bg-surface: 255 255 255;    /* #ffffff */
+    --bg-surface-elevated: 246 248 250; /* #f6f8fa */
+    --text-content: 52 52 52;     /* #343434 */
+    --text-muted: 108 122 134;    /* #6c7a86 */
+    --text-inverse: 255 255 255;  /* #ffffff */
+    --border-subtle: 216 226 231; /* #d8e2e7 */
     
     /* Typography */
     --font-brand: 'Inter', sans-serif;

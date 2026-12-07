@@ -2,6 +2,8 @@
 
 namespace App\Domains\Support;
 
+use App\Domains\Identity\Tenant;
+use App\Domains\Identity\User;
 use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -37,5 +39,10 @@ class TicketComment extends Model
     public function user()
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function attachments()
+    {
+        return $this->hasMany(TicketAttachment::class, 'ticket_comment_id');
     }
 }

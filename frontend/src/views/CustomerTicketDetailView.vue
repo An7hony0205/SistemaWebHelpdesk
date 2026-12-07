@@ -31,7 +31,7 @@ const submitComment = async () => {
   if (!newComment.value) return;
   submitting.value = true;
   try {
-    await api.post(`/tickets.comments`, {
+    await api.post(`/tickets/${ticketId}/comments`, {
       ticket_id: ticketId,
       description: newComment.value,
       is_internal: false

@@ -17,6 +17,13 @@ class TicketAttachment extends Model
         'size',
     ];
 
+    protected $appends = ['url'];
+
+    public function getUrlAttribute(): string
+    {
+        return '/storage/' . ltrim($this->file_path, '/');
+    }
+
     public function ticket()
     {
         return $this->belongsTo(Ticket::class);

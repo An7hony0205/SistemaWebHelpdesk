@@ -2,6 +2,8 @@
 
 namespace App\Domains\Support;
 
+use App\Domains\Administration\Priority;
+use App\Domains\Administration\Status;
 use App\Domains\Identity\Tenant;
 use App\Domains\Identity\User;
 use App\Domains\Sla\TicketSla;
@@ -25,6 +27,8 @@ class Ticket extends Model
         'priority_id',
         'assigned_to',
         'is_active',
+        'satisfaction_rating',
+        'satisfaction_comment',
         'custom_fields',
     ];
 
@@ -60,6 +64,16 @@ class Ticket extends Model
         return $this->belongsTo(Category::class);
     }
 
+    public function status()
+    {
+        return $this->belongsTo(Status::class);
+    }
+
+    public function priority()
+    {
+        return $this->belongsTo(Priority::class);
+    }
+
     public function comments()
     {
         return $this->hasMany(TicketComment::class);
@@ -67,7 +81,7 @@ class Ticket extends Model
 
     public function tags()
     {
-        return $this->belongsToMany(Tag::class);
+        return $this->belongsToMany(Tag::class, 'ticket_tag');
     }
 
     public function attachments()

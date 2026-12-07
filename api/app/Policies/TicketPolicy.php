@@ -20,8 +20,11 @@ class TicketPolicy
      */
     public function view(User $user, Ticket $ticket): bool
     {
-        // El tenant scope ya filtra, pero aseguramos la pertenencia
-        return $user->hasPermissionTo('ver tickets') && $user->tenant_id === $ticket->tenant_id;
+        if ($user->tenant_id !== $ticket->tenant_id || ! $user->hasPermissionTo('ver tickets')) {
+            return false;
+        }
+
+        return $user->hasRole(['Soporte', 'Admin']) || $ticket->user_id === $user->id;
     }
 
     /**

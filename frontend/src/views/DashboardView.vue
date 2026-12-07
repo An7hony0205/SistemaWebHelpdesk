@@ -108,52 +108,64 @@ onUnmounted(() => {
 
     <div
       v-else
-      class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6"
+      class="space-y-6"
     >
-      <template
-        v-for="widget in layout"
-        :key="widget.id"
-      >
-        <!-- Tickets Count Widget -->
-        <template v-if="widget.id === 'tickets_count'">
-          <KpiCard 
-            title="Tickets Abiertos" 
-            :value="metrics['tickets_count']?.open || 0" 
-            :loading="loadingMetrics"
-            :error="metrics['tickets_count']?.error"
-          />
-          <KpiCard 
-            title="Tickets Cerrados" 
-            :value="metrics['tickets_count']?.closed || 0" 
-            :loading="loadingMetrics"
-            :error="metrics['tickets_count']?.error"
-          />
-        </template>
-        
-        <!-- SLA Compliance Widget -->
-        <KpiCard 
-          v-if="widget.id === 'sla_compliance'"
-          title="Cumplimiento SLA" 
-          :value="(metrics['sla_compliance']?.compliance_rate || 0) + '%'"
-          :subtitle="metrics['sla_compliance'] ? `${metrics['sla_compliance'].breached} incumplidos` : ''"
-          :loading="loadingMetrics"
-          :error="metrics['sla_compliance']?.error"
-        />
-        
-        <!-- Tickets by Status Widget -->
-        <div
-          v-if="widget.id === 'tickets_by_status'"
-          class="col-span-1 md:col-span-2 lg:col-span-2"
-        >
-          <KpiDoughnutChart 
-            title="Distribución por Estado" 
-            :labels="metrics['tickets_by_status']?.labels || []"
-            :data="metrics['tickets_by_status']?.data || []"
-            :loading="loadingMetrics"
-            :error="metrics['tickets_by_status']?.error"
-          />
+      <!-- Tarjetas KPI estilo clásico StartUI -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-[#46c35f] text-white rounded-md p-5 shadow-base flex flex-col items-center justify-center">
+          <div class="text-4xl font-bold font-brand">
+            {{ loadingMetrics ? '...' : (metrics['tickets_count']?.total ?? 0) }}
+          </div>
+          <div class="text-sm font-medium mt-1 opacity-90">
+            Total de Tickets
+          </div>
         </div>
-      </template>
+
+        <div class="bg-[#f29824] text-white rounded-md p-5 shadow-base flex flex-col items-center justify-center">
+          <div class="text-4xl font-bold font-brand">
+            {{ loadingMetrics ? '...' : (metrics['tickets_count']?.open ?? 0) }}
+          </div>
+          <div class="text-sm font-medium mt-1 opacity-90">
+            Tickets Abiertos
+          </div>
+        </div>
+
+        <div class="bg-[#fa424a] text-white rounded-md p-5 shadow-base flex flex-col items-center justify-center">
+          <div class="text-4xl font-bold font-brand">
+            {{ loadingMetrics ? '...' : (metrics['tickets_count']?.closed ?? 0) }}
+          </div>
+          <div class="text-sm font-medium mt-1 opacity-90">
+            Tickets Cerrados
+          </div>
+        </div>
+
+        <div class="bg-[#ac6bec] text-white rounded-md p-5 shadow-base flex flex-col items-center justify-center">
+          <div class="text-4xl font-bold font-brand">
+            {{ loadingMetrics ? '...' : ((metrics['sla_compliance']?.compliance_rate ?? 100) + '%') }}
+          </div>
+          <div class="text-sm font-medium mt-1 opacity-90">
+            Cumplimiento SLA
+          </div>
+        </div>
+      </div>
+
+      <!-- Gráfica de Distribución -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <KpiDoughnutChart
+          title="Estadísticas de Tickets por Estado"
+          :labels="metrics['tickets_by_status']?.labels || []"
+          :data="metrics['tickets_by_status']?.data || []"
+          :loading="loadingMetrics"
+          :error="metrics['tickets_by_status']?.error"
+        />
+        <KpiCard
+          title="Tickets Pendientes / En Progreso"
+          :value="metrics['tickets_count']?.pending || 0"
+          :subtitle="metrics['sla_compliance'] ? `SLA incumplidos: ${metrics['sla_compliance'].breached}` : ''"
+          :loading="loadingMetrics"
+          :error="metrics['tickets_count']?.error"
+        />
+      </div>
     </div>
   </div>
 </template>

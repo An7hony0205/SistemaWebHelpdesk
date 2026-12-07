@@ -31,7 +31,7 @@ class KbArticleController extends Controller
 
         // Si es público, solo ver 'published' (esto requeriría un flag en el request si lo abstraemos,
         // pero por ahora todo está detrás de auth)
-        if (! $request->user()->hasPermissionTo('manage articles')) {
+        if (! $request->user()->hasRole(['Admin', 'Soporte']) && ! $request->user()->can('manage articles')) {
             $query->where('status', 'published');
         }
 
@@ -56,7 +56,7 @@ class KbArticleController extends Controller
     public function store(Request $request)
     {
         // En MVP requerimos permiso para crear.
-        if (! $request->user()->hasPermissionTo('create articles')) {
+        if (! $request->user()->hasRole(['Admin', 'Soporte']) && ! $request->user()->can('create articles')) {
             return response()->json(['message' => 'Forbidden'], 403);
         }
 
@@ -70,7 +70,7 @@ class KbArticleController extends Controller
         DB::beginTransaction();
         try {
             // El usuario permisivo publica directo o lo deja en draft
-            $status = $request->user()->hasPermissionTo('publish articles') ? 'published' : 'draft';
+            $status = ($request->user()->hasRole(['Admin', 'Soporte']) || $request->user()->can('publish articles')) ? 'published' : 'draft';
             $publishedAt = $status === 'published' ? now() : null;
 
             $article = KbArticle::create([
@@ -99,7 +99,7 @@ class KbArticleController extends Controller
 
     public function update(Request $request, $id)
     {
-        if (! $request->user()->hasPermissionTo('edit articles')) {
+        if (! $request->user()->hasRole(['Admin', 'Soporte']) && ! $request->user()->can('edit articles')) {
             return response()->json(['message' => 'Forbidden'], 403);
         }
 
